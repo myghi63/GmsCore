@@ -459,7 +459,12 @@ private suspend fun regenerateToken(
                 bundle.putByteArray(PARAMS_PIA_EXPRESS_DEVICE_KEY, clientKey.keySetHandle?.toByteArray())
             }
             Log.d(TAG, "Running DroidGuard (flow: $EXPRESS_INTEGRITY_FLOW_NAME, data: $data)")
-            DroidGuard.getClient(context).getResults(EXPRESS_INTEGRITY_FLOW_NAME, data, droidGuardResultsRequest).await().encode()
+            val droidGuardResult = DroidGuard.getClient(context).getResults(EXPRESS_INTEGRITY_FLOW_NAME, data, droidGuardResultsRequest).await()
+            val droidGuardDecoded = Base64.decode(droidGuardResult, Base64.NO_PADDING or Base64.NO_WRAP or Base64.URL_SAFE).toByteString()
+            if (droidGuardDecoded.utf8().startsWith(INTEGRITY_PREFIX_ERROR)) {
+                throw StandardIntegrityException(IntegrityErrorCode.CLIENT_TRANSIENT_ERROR, "DroidGuard failed: ${droidGuardDecoded.utf8()}")
+            }
+            droidGuardResult.encode()
         }
 
         val deviceIntegrityTokenResponse = requestDeviceIntegrityToken(context, authToken, droidGuardTokenSession, droidGuardData)
@@ -478,8 +483,9 @@ private suspend fun regenerateToken(
             this.lastManualSoftRefreshTime = makeTimestamp(System.currentTimeMillis())
         }.build()
     } catch (e: Exception) {
-        Log.d(TAG, "regenerateToken: error ", e)
-        return AuthTokenWrapper()
+        Log.w(TAG, "regenerateToken failed: ", e)
+        if (e is StandardIntegrityException) throw e
+        throw StandardIntegrityException(IntegrityErrorCode.INTERNAL_ERROR, "Failed to regenerate integrity token: ${e.message}")
     }
 }
 
