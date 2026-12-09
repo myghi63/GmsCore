@@ -17,12 +17,10 @@ object FallbackCreator {
         return if (flow in FAST_FAIL) {
             "ERROR : no fallback for $flow".encodeToByteArray()
         } else {
-            try {
-                create(map, null, flow, context, e)
-            } catch (e: Throwable) {
-                Log.w("DGFallback", e)
-                "ERROR : $e".encodeToByteArray()
-            }
+            // The flow-specific fallback (5-arg create) is not implemented. Propagate the
+            // original error instead of masking it with its NotImplementedError.
+            Log.w("DGFallback", e)
+            "ERROR : $e".encodeToByteArray()
         }
     }
 
