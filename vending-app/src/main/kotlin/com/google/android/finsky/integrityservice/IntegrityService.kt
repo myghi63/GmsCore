@@ -215,7 +215,7 @@ private class IntegrityServiceImpl(private val context: Context, override val li
             }.onFailure {
                 Log.w(TAG, "requestIntegrityToken has exception: ", it)
                 integrityData?.updateAppIntegrityContent(context, System.currentTimeMillis(), "Integrity check failed: ${it.message}")
-                callback.onError(integrityData?.packageName, IntegrityErrorCode.INTERNAL_ERROR, it.message ?: "Exception")
+                callback.onError(integrityData?.packageName, (it as? StandardIntegrityException)?.code ?: IntegrityErrorCode.INTERNAL_ERROR, it.message ?: "Exception")
             }
         }
     }
